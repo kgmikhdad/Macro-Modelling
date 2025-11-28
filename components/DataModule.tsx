@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ComposedChart, Line, Area, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts';
-import { Upload, RefreshCw, Activity, AlertCircle, TrendingUp, Scissors, Microscope } from 'lucide-react';
+import { Upload, RefreshCw, Activity, AlertCircle, TrendingUp, Scissors, Microscope, Download, FileDown } from 'lucide-react';
 import { hpFilter, hamiltonFilter, checkStationarity, checkKPSS, detectStructuralBreak } from '../utils/econometrics';
 import { StationarityResult, BreakPointResult, FilterMethod } from '../types';
 
@@ -156,6 +156,45 @@ export const DataModule: React.FC = () => {
         }
     };
 
+    const handleDownload = () => {
+        if (processedData.length === 0) return;
+
+        // Define CSV headers
+        const headers = ['date', 'transformed_value', 'trend_component', 'cyclical_component'];
+        
+        if (breakPoint?.isSignificant) {
+            headers.push('structural_break_flag');
+        }
+
+        const csvContent = [
+            headers.join(','),
+            ...processedData.map(row => {
+                const rowData = [
+                    row.date,
+                    typeof row.value === 'number' ? row.value.toFixed(6) : row.value,
+                    typeof row.trend === 'number' ? row.trend.toFixed(6) : '',
+                    typeof row.cycle === 'number' ? row.cycle.toFixed(6) : ''
+                ];
+                
+                if (breakPoint?.isSignificant) {
+                    // Mark the specific date where break was detected
+                    rowData.push(row.date === breakPoint.date ? '1' : '0');
+                }
+                
+                return rowData.join(',');
+            })
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.setAttribute('download', `macrolab_export_${selectedColumn}_${filterMethod.toLowerCase()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     return (
         <div className="space-y-6 animate-fadeIn">
             <div className="grid grid-cols-12 gap-6">
@@ -231,6 +270,25 @@ export const DataModule: React.FC = () => {
                             </div>
                         )}
                     </div>
+
+                    {/* 4. Export */}
+                    <div className="bg-slate-900 p-4 rounded-xl border border-slate-800 shadow-sm">
+                        <h3 className="text-xs font-semibold text-slate-400 uppercase mb-4 flex items-center gap-2">
+                            <FileDown size={14} /> Export
+                        </h3>
+                        <button 
+                            onClick={handleDownload}
+                            disabled={processedData.length === 0}
+                            className="w-full bg-primary-600 hover:bg-primary-500 text-white text-xs font-medium py-2 rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                            <Download size={14} />
+                            Download Data (.csv)
+                        </button>
+                        <p className="text-[10px] text-slate-500 mt-2 text-center">
+                            Exports transformed series, trend/cycle components, and structural break flags.
+                        </p>
+                    </div>
+
                 </div>
 
                 {/* RIGHT COLUMN: CHARTS & STATS */}
@@ -282,7 +340,7 @@ export const DataModule: React.FC = () => {
                         </div>
 
                         {/* Diagnostics Panel */}
-                        <div className="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-sm flex flex-col gap-4 overflow-y-auto">
+                        <div className="bg-slate-900 p-6 rounded-xl border border-slate-800 shadow-sm flex flex-col gap-4 overflow-y-auto max-h-[280px]">
                             <h3 className="text-sm font-semibold text-slate-400 uppercase flex items-center gap-2">
                                 <Microscope size={14} /> Diagnostics
                             </h3>
