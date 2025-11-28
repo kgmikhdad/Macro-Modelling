@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { RBCParams, RBCResult } from '../types';
+import { RBCParams, RBCResult, CalibrationStats } from '../types';
 import { solveRBC } from '../utils/econometrics';
-import { Cpu, TrendingUp, BarChart2, BookOpen, Sparkles, RefreshCw, Zap, ArrowRight, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Cpu, TrendingUp, BarChart2, BookOpen, Sparkles, RefreshCw, Zap, ArrowRight, CheckCircle2, AlertTriangle, Wand2 } from 'lucide-react';
 import { GoogleGenAI } from "@google/genai";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts';
 
-export const RBCModule: React.FC = () => {
+interface RBCModuleProps {
+    calibrationStats?: CalibrationStats | null;
+}
+
+export const RBCModule: React.FC<RBCModuleProps> = ({ calibrationStats }) => {
     const [params, setParams] = useState<RBCParams>({
         beta: 0.99,
         alpha: 0.33,
@@ -24,6 +28,16 @@ export const RBCModule: React.FC = () => {
     useEffect(() => {
         setResults(solveRBC(params));
     }, [params]);
+
+    const handleAutoCalibrate = () => {
+        if (calibrationStats) {
+            setParams(prev => ({
+                ...prev,
+                persistence: calibrationStats.persistence,
+                shockSize: calibrationStats.volatility
+            }));
+        }
+    };
 
     const handleAIAnalysis = async () => {
         if (!process.env.API_KEY) {
@@ -139,6 +153,19 @@ export const RBCModule: React.FC = () => {
                         <h3 className="text-xs font-bold text-slate-500 uppercase mb-4 flex items-center gap-2">
                             <ActivityIcon size={14} /> Shock Config
                         </h3>
+                        {calibrationStats && (
+                            <div className="mb-4 bg-primary-900/20 border border-primary-500/30 rounded p-3">
+                                <div className="text-[10px] text-primary-300 mb-2">
+                                    Broadcast Data: ρ={calibrationStats.persistence}, σ={calibrationStats.volatility}
+                                </div>
+                                <button 
+                                    onClick={handleAutoCalibrate}
+                                    className="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white text-xs py-1.5 rounded transition-colors"
+                                >
+                                    <Wand2 size={12} /> Auto-Calibrate
+                                </button>
+                            </div>
+                        )}
                         <ParamSlider label="Persistence (ρ)" pKey="persistence" min={0.0} max={0.99} step={0.01} desc="Autocorrelation of technology" />
                         <ParamSlider label="Shock Size (σ)" pKey="shockSize" min={0.005} max={0.05} step={0.005} desc="Standard deviation of innovation" />
                     </div>

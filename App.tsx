@@ -4,9 +4,11 @@ import { DataModule } from './components/DataModule';
 import { ISLMModule } from './components/ISLMModule';
 import { RBCModule } from './components/RBCModule';
 import { HANKModule } from './components/HANKModule';
+import { CalibrationStats } from './types';
 
 const App: React.FC = () => {
     const [activeTab, setActiveTab] = useState<'data' | 'islm' | 'rbc' | 'hank'>('data');
+    const [calibrationStats, setCalibrationStats] = useState<CalibrationStats | null>(null);
 
     return (
         <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-primary-500/30">
@@ -72,6 +74,15 @@ const App: React.FC = () => {
                             <span className="w-2 h-2 bg-blue-500 rounded-full"></span>
                             v2.2.0 Beta
                         </div>
+                        {calibrationStats && (
+                            <div className="mt-2 pt-2 border-t border-slate-800">
+                                <span className="text-[10px] text-primary-400">Calibration Data Loaded</span>
+                                <div className="text-[9px] text-slate-500 flex justify-between mt-1">
+                                    <span>ρ: {calibrationStats.persistence}</span>
+                                    <span>σ: {calibrationStats.volatility}</span>
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </aside>
 
@@ -93,10 +104,10 @@ const App: React.FC = () => {
                     </header>
 
                     <div className="min-h-[600px]">
-                        {activeTab === 'data' && <DataModule />}
+                        {activeTab === 'data' && <DataModule onCalibrate={setCalibrationStats} />}
                         {activeTab === 'islm' && <ISLMModule />}
-                        {activeTab === 'rbc' && <RBCModule />}
-                        {activeTab === 'hank' && <HANKModule />}
+                        {activeTab === 'rbc' && <RBCModule calibrationStats={calibrationStats} />}
+                        {activeTab === 'hank' && <HANKModule calibrationStats={calibrationStats} />}
                     </div>
                 </main>
             </div>

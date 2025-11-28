@@ -1,10 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine } from 'recharts';
-import { Users, Split, TrendingDown, Globe, Landmark, Coins, Settings, PlayCircle } from 'lucide-react';
-import { ExtendedHANKParams, ExtendedHANKResult } from '../types';
+import { Users, Split, TrendingDown, Globe, Landmark, Coins, Settings, PlayCircle, Wand2 } from 'lucide-react';
+import { ExtendedHANKParams, ExtendedHANKResult, CalibrationStats } from '../types';
 import { solveExtendedHANK } from '../utils/econometrics';
 
-export const HANKModule: React.FC = () => {
+interface HANKModuleProps {
+    calibrationStats?: CalibrationStats | null;
+}
+
+export const HANKModule: React.FC<HANKModuleProps> = ({ calibrationStats }) => {
     const [params, setParams] = useState<ExtendedHANKParams>({
         // Households
         lambda: 0.30, 
@@ -46,6 +50,16 @@ export const HANKModule: React.FC = () => {
     useEffect(() => {
         setResults(solveExtendedHANK(params));
     }, [params]);
+
+    const handleAutoCalibrate = () => {
+        if (calibrationStats) {
+            setParams(prev => ({
+                ...prev,
+                rho_shock: calibrationStats.persistence,
+                shock_size: calibrationStats.volatility * 10 // Scaling because shocks in HANK are often percentage points
+            }));
+        }
+    };
 
     const Slider = ({ label, pKey, min, max, step, suffix = "" }: { label: string, pKey: keyof ExtendedHANKParams, min: number, max: number, step: number, suffix?: string }) => (
         <div className="mb-4">
@@ -164,6 +178,19 @@ export const HANKModule: React.FC = () => {
                                 <h3 className="text-xs font-bold text-slate-500 uppercase mb-4 flex items-center gap-2">
                                     <PlayCircle size={14} /> Impulse
                                 </h3>
+                                {calibrationStats && (
+                                    <div className="mb-4 bg-primary-900/20 border border-primary-500/30 rounded p-3">
+                                        <div className="text-[10px] text-primary-300 mb-2">
+                                            Broadcast Data: ρ={calibrationStats.persistence}, σ={calibrationStats.volatility}
+                                        </div>
+                                        <button 
+                                            onClick={handleAutoCalibrate}
+                                            className="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-500 text-white text-xs py-1.5 rounded transition-colors"
+                                        >
+                                            <Wand2 size={12} /> Auto-Calibrate
+                                        </button>
+                                    </div>
+                                )}
                                 <div className="space-y-2 mb-6">
                                     <button 
                                         onClick={() => setParams(p => ({ ...p, shock_type: 'monetary' }))}

@@ -1,4 +1,4 @@
-import { TimeSeriesData, RBCParams, RBCResult, IRFPoint, ExtendedHANKParams, ExtendedHANKResult, StationarityResult, BreakPointResult } from '../types';
+import { TimeSeriesData, RBCParams, RBCResult, IRFPoint, ExtendedHANKParams, ExtendedHANKResult, StationarityResult, BreakPointResult, CalibrationStats } from '../types';
 
 // --- MATH HELPERS (Simple Linear Algebra for OLS) ---
 
@@ -60,6 +60,47 @@ const ols = (y: number[], X: number[][]): number[] => {
     }
 
     return x;
+};
+
+/**
+ * Calculates statistical moments for calibration:
+ * 1. Persistence (rho): AR(1) regression coefficient on the cycle
+ * 2. Volatility (sigma): Standard deviation of residuals
+ * 3. Mean: Mean of the series
+ */
+export const calculateMoments = (data: number[]): CalibrationStats => {
+    const n = data.length;
+    if (n < 10) return { persistence: 0.9, volatility: 0.01, mean: 0 };
+
+    // We assume input is the "Cycle" component (mean zeroish) from filtering
+    const mu = mean(data);
+    const demeaned = data.map(x => x - mu);
+
+    // Estimate AR(1): y_t = rho * y_{t-1} + e_t
+    let sum_y_prev_sq = 0;
+    let sum_y_curr_prev = 0;
+
+    for(let t=1; t<n; t++) {
+        sum_y_prev_sq += demeaned[t-1] * demeaned[t-1];
+        sum_y_curr_prev += demeaned[t] * demeaned[t-1];
+    }
+    
+    // AR(1) Coefficient
+    const rho = sum_y_prev_sq !== 0 ? sum_y_curr_prev / sum_y_prev_sq : 0;
+
+    // Volatility (Sigma of residuals)
+    let sum_resid_sq = 0;
+    for(let t=1; t<n; t++) {
+        const resid = demeaned[t] - rho * demeaned[t-1];
+        sum_resid_sq += resid * resid;
+    }
+    const sigma = Math.sqrt(sum_resid_sq / (n - 1));
+
+    return {
+        persistence: parseFloat(rho.toFixed(4)),
+        volatility: parseFloat(sigma.toFixed(4)),
+        mean: parseFloat(mu.toFixed(4))
+    };
 };
 
 // --- FILTERS ---

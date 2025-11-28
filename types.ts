@@ -1,3 +1,4 @@
+
 // Data Engineering Types
 export interface TimeSeriesData {
     date: string;
@@ -34,6 +35,36 @@ export interface BreakPointResult {
     isSignificant: boolean;
     preMean: number;
     postMean: number;
+}
+
+export interface CalibrationStats {
+    persistence: number; // AR(1) coefficient (rho)
+    volatility: number;  // Standard deviation (sigma)
+    mean: number;        // Mean
+}
+
+// DBnomics Types
+export interface DBnomicsProvider {
+    code: string;
+    name: string;
+    website?: string;
+    region?: string;
+}
+
+export interface DBnomicsDataset {
+    code: string;
+    name: string;
+    nb_series?: number;
+}
+
+export interface DBnomicsSearchResult {
+    id: string; // provider/dataset/series
+    provider_code: string;
+    dataset_code: string;
+    series_code: string;
+    series_name: string;
+    provider_name: string;
+    frequency?: string;
 }
 
 // IS-LM Types
