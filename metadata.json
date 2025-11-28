@@ -1,0 +1,5 @@
+{
+  "name": "MacroLab AI",
+  "description": "A next-generation macroeconomic modeling platform featuring real-time IS-LM equilibrium solving, RBC calibration, and advanced time-series analysis with HP filtering.",
+  "requestFramePermissions": []
+}
